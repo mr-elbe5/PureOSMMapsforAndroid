@@ -22,8 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -31,14 +34,15 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Man
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Checkbox
@@ -78,8 +82,12 @@ object AppIcons {
     val altitude = Icons.Filled.Terrain
     val recording = Icons.AutoMirrored.Filled.DirectionsWalk
     val notRecording = Icons.Filled.Man
-    val startTrack = Icons.Filled.PlayArrow
-    val stopTrack = Icons.Filled.Stop
+    val route = Icons.Filled.Route
+    val showRoute = Icons.Filled.Visibility
+    val hideRoute = Icons.Filled.VisibilityOff
+    val distance = Icons.AutoMirrored.Filled.ArrowForward
+    val upHill = Icons.Filled.ArrowUpward
+    val downHill = Icons.Filled.ArrowDownward
     val import = Icons.Filled.FileDownload
     val export = Icons.Filled.Share
     val edit = Icons.Filled.Edit

@@ -45,13 +45,10 @@ object TrackList {
         save()
     }
 
-    /** Removes a track and its preview, and saves the list. */
+    /** Removes a track and its preview, and saves the list. A [Route] set from it is kept. */
     fun deleteTrack(track: Track) {
         track.prepareToDelete()
         tracks.remove(track)
-        if (VisibleTrack.trackpoints.isNotEmpty() && VisibleTrack.trackpoints.first() === track.trackpoints.firstOrNull()) {
-            VisibleTrack.reset()
-        }
         save()
     }
 }

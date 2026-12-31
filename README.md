@@ -9,7 +9,8 @@ The Android version of Pure OSM Maps, ported from the iOS app to Kotlin and Jetp
 - **Offline use**: Tiles are cached on the device. Tiles of the visible area can be preloaded up to zoom level 16. Preloading is not available for the OpenStreetMap tile servers, because their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) forbids bulk downloading.
 - **Location**: The current position, direction and altitude. The map can follow your location.
 - **Search**: Places via [Nominatim](https://nominatim.org/), and the address and altitude of the map center.
-- **Tracks**: Record tracks (also in the background), import and export GPX files, list tracks with statistics and a preview, show a track on the map, rename it, and cut off its start or end.
+- **Tracks**: Record tracks (also in the background), import and export GPX files, list tracks with statistics and a preview, rename a track, cut off its start or end, and delete it.
+- **Routes**: A route is a track to follow, drawn in orange below the track being recorded (yellow). Set a saved track as route, or import a GPX file as route. The route's distance, climb and descent are shown; it can be hidden, shown again or unloaded, and is kept across app restarts.
 - **Languages**: English and German.
 
 ## Requirements
@@ -34,7 +35,7 @@ All code is in `app/src/main/java/de/elbe5/pureosmmaps`:
 | `data` | Settings, storage (`StatusManager`), paths, navigation, HTTP, coordinates and formatting |
 | `map` | Web Mercator math (`World`), tile sources, the viewport and tile logic (`MapStatus`), tile loading and caching, preloading |
 | `location` | Location and heading updates (`LocationService`) and the current location (`LocationStatus`) |
-| `track` | Tracks, GPX import/export, recording, preview images, and the foreground service used while recording |
+| `track` | Tracks, the route, GPX import/export, recording, preview images, and the foreground service used while recording |
 | `search` | Nominatim search and reverse geocoding |
 | `ui` | The Compose screens: the map screen and the search, track, settings, map settings and help screens |
 
@@ -44,7 +45,7 @@ The strings are in `res/values/strings.xml` (English) and `res/values-de/strings
 
 - There is no Wear OS counterpart of the Apple Watch app.
 - Recording in the background uses a foreground service with a notification instead of the *Always* location permission.
-- Exporting and deleting tracks is implemented (both are stubs in the iOS track list).
+- Tracks are exported with the Android share sheet instead of a folder picker.
 
 ## Permissions
 

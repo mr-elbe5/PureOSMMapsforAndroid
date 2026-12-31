@@ -8,6 +8,9 @@ package de.elbe5.pureosmmaps.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +21,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
@@ -74,9 +79,9 @@ import de.elbe5.pureosmmaps.map.MapStatus
 import de.elbe5.pureosmmaps.map.MapViewModel
 import de.elbe5.pureosmmaps.map.World
 import de.elbe5.pureosmmaps.search.Nominatim
+import de.elbe5.pureosmmaps.track.Route
 import de.elbe5.pureosmmaps.track.TrackRecorder
 import de.elbe5.pureosmmaps.track.Trackpoint
-import de.elbe5.pureosmmaps.track.VisibleTrack
 import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -91,7 +96,7 @@ private const val TOP_MENU_HEIGHT = 44
  * marker and the optional center button. On top: the zoom menu on the
  * right, the accuracy indicator, a button that centers the map on the
  * current location, the top menu, and at the bottom the attribution and
- * the status panel with the recording controls.
+ * the status panel with the route and recording controls.
  */
 @Composable
 fun MainScreen() {
@@ -161,7 +166,7 @@ private suspend fun getCenterInfo(altitudeLabel: String): String? {
 }
 
 /**
- * The tiles of all layers and the visible and recorded tracks, scaled
+ * The tiles of all layers, the route and the recorded track, scaled
  * around the view center by the pinch magnification. Dragging moves the
  * map and turns off following the location; pinching magnifies it.
  */
@@ -217,8 +222,8 @@ private fun MapCanvas() {
                 }
             }
         }
-        if (VisibleTrack.trackpoints.isNotEmpty()) drawTrack(VisibleTrack.trackpoints, Color.Yellow, density)
-        if (TrackRecorder.trackpoints.isNotEmpty()) drawTrack(TrackRecorder.trackpoints, Color(0xFFFF9500), density)
+        if (Route.isVisible && !Route.isEmpty) drawTrack(Route.trackpoints, Color(0xFFFF9500), density)
+        if (TrackRecorder.trackpoints.isNotEmpty()) drawTrack(TrackRecorder.trackpoints, Color.Yellow, density)
     }
 }
 
@@ -346,13 +351,14 @@ private fun ContribLabel(openUrl: (String) -> Unit) {
 }
 
 /**
- * The status panel at the bottom: heading, altitude and a button that
- * expands the recording controls. Stopping asks whether to save the track,
- * dismiss it, or continue recording.
+ * The status panel at the bottom: heading, altitude and two buttons that
+ * expand the route row and the recording controls. Stopping asks whether to
+ * save the track, dismiss it, or continue recording.
  */
 @Composable
 private fun StatusView(modifier: Modifier) {
-    var showTracking by rememberSaveable { mutableStateOf(false) }
+    var showRouteStatus by rememberSaveable { mutableStateOf(false) }
+    var showTrackStatus by rememberSaveable { mutableStateOf(false) }
     var showStoppingPopup by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf<Int?>(null) }
     val recording = TrackRecorder.recording
@@ -368,27 +374,30 @@ private fun StatusView(modifier: Modifier) {
             Icon(AppIcons.altitude, null, modifier = Modifier.padding(start = 10.dp, end = 4.dp))
             Text("${LocationStatus.location.altitude.toInt()} m")
             Spacer(modifier = Modifier.weight(1f))
+            RoundIconButton(AppIcons.route, stringResource(R.string.route), modifier = Modifier.padding(end = 5.dp)) {
+                showRouteStatus = !showRouteStatus
+            }
             RoundIconButton(if (recording) AppIcons.recording else AppIcons.notRecording,
                 stringResource(R.string.trackRecording), modifier = Modifier.padding(end = 5.dp)) {
-                showTracking = !showTracking
+                showTrackStatus = !showTrackStatus
             }
         }
-        if (showTracking) {
+        if (showRouteStatus) RouteRow()
+        if (showTrackStatus) {
             Column(modifier = Modifier.padding(start = 10.dp)) {
-                if (recording) {
-                    TextButton(onClick = { showStoppingPopup = true }) {
-                        Icon(AppIcons.stopTrack, null, tint = Color.Black)
-                        Text(stringResource(R.string.stop), color = Color.Black)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${stringResource(R.string.track)}:")
+                    if (recording) {
+                        TextButton(onClick = { showStoppingPopup = true }) { Text(stringResource(R.string.stop)) }
+                    } else {
+                        TextButton(onClick = { TrackRecorder.startRecording() }) { Text(stringResource(R.string.start)) }
                     }
+                }
+                if (recording) {
                     Text("${stringResource(R.string.duration)}: ${TrackRecorder.durationString}")
                     Text("${stringResource(R.string.distance)}: ${TrackRecorder.coveredDistance} m")
                     if (Settings.countTrackpoints) {
                         Text("${stringResource(R.string.trackpoints)}: ${TrackRecorder.trackpointCount}")
-                    }
-                } else {
-                    TextButton(onClick = { TrackRecorder.startRecording() }) {
-                        Icon(AppIcons.startTrack, null, tint = Color.Black)
-                        Text(stringResource(R.string.start), color = Color.Black)
                     }
                 }
             }
@@ -414,7 +423,6 @@ private fun StatusView(modifier: Modifier) {
                     TextButton(onClick = {
                         showStoppingPopup = false
                         TrackRecorder.reset()
-                        VisibleTrack.reset()
                     }) { Text(stringResource(R.string.dismissTrack), color = Color.Red) }
                     TextButton(onClick = { showStoppingPopup = false }) { Text(stringResource(R.string.back)) }
                 }
@@ -427,5 +435,67 @@ private fun StatusView(modifier: Modifier) {
             title = { Text(stringResource(message)) },
             confirmButton = { TextButton(onClick = { resultMessage = null }) { Text(stringResource(R.string.ok)) } },
         )
+    }
+}
+
+/**
+ * The route row: the length, climb and descent of the [Route], and buttons to
+ * show or hide it (showing also moves the map to it), unload it, and import a
+ * GPX file as route. The file is not added to the track list.
+ */
+@Composable
+private fun RouteRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val track = loadGpxTrack(context, uri)
+                if (track != null) {
+                    Route.setTrack(track)
+                    Route.save()
+                    Route.moveMapToRoute()
+                } else {
+                    Toast.makeText(context, R.string.trackNotImported, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    Row(modifier = Modifier.padding(start = 10.dp, end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        // wraps on narrow screens
+        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("${stringResource(R.string.route)}:")
+            if (!Route.isEmpty) {
+                RouteValue(Route.distance, AppIcons.distance, R.string.distance)
+                RouteValue(Route.upDistance, AppIcons.upHill, R.string.upHill)
+                RouteValue(Route.downDistance, AppIcons.downHill, R.string.downHill)
+            }
+        }
+        if (!Route.isEmpty) {
+            RoundIconButton(if (Route.isVisible) AppIcons.hideRoute else AppIcons.showRoute,
+                stringResource(if (Route.isVisible) R.string.hideRoute else R.string.showRoute)) {
+                Route.isVisible = !Route.isVisible
+                if (Route.isVisible) Route.moveMapToRoute()
+                Route.save()
+            }
+            RoundIconButton(AppIcons.delete, stringResource(R.string.unloadRoute), tint = Color.Red) {
+                Route.reset()
+                Route.save()
+            }
+        }
+        RoundIconButton(AppIcons.import, stringResource(R.string.loadRoute)) {
+            // GPX files often have no registered MIME type, so allow all files
+            importLauncher.launch(arrayOf("*/*"))
+        }
+    }
+}
+
+/** A value of the route in meters with its icon. */
+@Composable
+private fun RouteValue(value: Double, icon: ImageVector, description: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("${value.toInt()} m")
+        Icon(icon, stringResource(description), modifier = Modifier.size(18.dp))
     }
 }

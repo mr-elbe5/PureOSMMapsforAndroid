@@ -96,7 +96,7 @@ object World {
     fun getZoomToFit(worldRect: DRect, scaledSize: DSize): Int {
         if (worldRect.height == 0.0) return MAX_ZOOM
         val scaleDiff = min(scaledSize.width / worldRect.width, scaledSize.height / worldRect.height)
-        return MAX_ZOOM + min(0, zoomLevelAtUpScale(scaleDiff) + 1)
+        return MAX_ZOOM + min(0, zoomLevelAtUpScale(scaleDiff))
     }
 }
 

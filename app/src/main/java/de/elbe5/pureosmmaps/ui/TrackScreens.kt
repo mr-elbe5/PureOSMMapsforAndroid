@@ -65,11 +65,10 @@ import de.elbe5.pureosmmaps.data.DPoint
 import de.elbe5.pureosmmaps.data.Formats
 import de.elbe5.pureosmmaps.data.NavigationDestination
 import de.elbe5.pureosmmaps.data.NavigationModel
-import de.elbe5.pureosmmaps.map.MapStatus
 import de.elbe5.pureosmmaps.track.PreviewGeometry
+import de.elbe5.pureosmmaps.track.Route
 import de.elbe5.pureosmmaps.track.Track
 import de.elbe5.pureosmmaps.track.TrackList
-import de.elbe5.pureosmmaps.track.VisibleTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,13 +84,7 @@ fun TrackListScreen() {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                val track = withContext(Dispatchers.IO) {
-                    try {
-                        context.contentResolver.openInputStream(uri)?.use { Track.loadFromGpx(it) }
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
+                val track = loadGpxTrack(context, uri)
                 if (track != null) {
                     TrackList.addTrack(track)
                     track.assertPreview()
@@ -143,6 +136,15 @@ fun TrackListScreen() {
     }
 }
 
+/** Reads a picked GPX file. `null` if it can't be read or has no trackpoints. */
+internal suspend fun loadGpxTrack(context: Context, uri: Uri): Track? = withContext(Dispatchers.IO) {
+    try {
+        context.contentResolver.openInputStream(uri)?.use { Track.loadFromGpx(it) }
+    } catch (_: Exception) {
+        null
+    }
+}
+
 /** Shares the track as GPX file, e.g. to save it or send it to another app. */
 private fun exportTrack(context: Context, track: Track) {
     val file = track.createGPXFile()
@@ -186,7 +188,7 @@ private fun TrackCard(track: Track, onExport: () -> Unit, onDelete: () -> Unit) 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(Formats.dateString(track.startTime), modifier = Modifier.weight(1f))
             Row(modifier = Modifier.grayMenu()) {
-                RoundIconButton(AppIcons.map, stringResource(R.string.map)) { showOnMap(track) }
+                RoundIconButton(AppIcons.map, stringResource(R.string.showRoute)) { showOnMap(track) }
                 RoundIconButton(AppIcons.edit, stringResource(R.string.editTrack)) {
                     NavigationModel.push(NavigationDestination.EditTrack(track))
                 }
@@ -202,11 +204,11 @@ private fun TrackCard(track: Track, onExport: () -> Unit, onDelete: () -> Unit) 
     }
 }
 
-/** Shows the track on the map, centers the map on it, and returns to the map. */
+/** Sets the track as route, moves the map to it, and returns to the map. */
 private fun showOnMap(track: Track) {
-    VisibleTrack.setTrack(track)
-    track.updateCoordinateRegion()
-    track.centerCoordinate?.let { MapStatus.moveToCoordinate(it) }
+    Route.setTrack(track)
+    Route.save()
+    Route.moveMapToRoute()
     NavigationModel.popToRoot()
 }
 
@@ -232,14 +234,17 @@ fun EditTrackScreen(track: Track) {
 
     fun cut(before: Boolean) {
         val idx = markedIndex ?: return
-        // the map shows a copy of the points, so check whether it shows this track
-        val visible = VisibleTrack.trackpoints
-        val isVisible = track.trackpoints.isNotEmpty() && visible.size == track.trackpoints.size &&
-                visible.first() === track.trackpoints.first()
+        // the route holds a copy of the points, so check whether it was set from this track
+        val routePoints = Route.trackpoints
+        val isRoute = track.trackpoints.isNotEmpty() && routePoints.size == track.trackpoints.size &&
+                routePoints.first() === track.trackpoints.first()
         if (!track.cutTrackpoints(idx, before)) return
         markedIndex = null
         cutVersion++
-        if (isVisible) VisibleTrack.setTrack(track)
+        if (isRoute) {
+            Route.setTrack(track)
+            Route.save()
+        }
         TrackList.save()
         isUpdatingPreview = true
         scope.launch {

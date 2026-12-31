@@ -19,29 +19,11 @@ import de.elbe5.pureosmmaps.location.Loc
 import de.elbe5.pureosmmaps.map.LocationDistance
 import kotlin.math.abs
 
-/** The track that is shown on the map, e.g. a saved track or the one being recorded. */
-object VisibleTrack {
-
-    val trackpoints = mutableStateListOf<Trackpoint>()
-
-    fun reset() {
-        trackpoints.clear()
-    }
-
-    fun setTrack(track: Track) {
-        trackpoints.clear()
-        trackpoints.addAll(track.trackpoints)
-    }
-
-    fun addTrackpoint(trackpoint: Trackpoint) {
-        trackpoints.add(trackpoint)
-    }
-}
-
 /**
  * Records a track from location updates. A new trackpoint is added only if
  * the minimum time ([Settings.trackpointInterval]) has passed and the
  * position moved at least the minimum distance ([Settings.distanceFilter]).
+ * The map draws the [trackpoints] as a yellow line above the [Route].
  */
 object TrackRecorder {
 
@@ -64,8 +46,8 @@ object TrackRecorder {
     private val endTime get() = trackpoints.lastOrNull()?.timestamp ?: System.currentTimeMillis()
     val durationString get() = Formats.durationString((endTime - startTime) / 1000)
 
+    /** Starts recording and following the location. A [Route] stays visible. */
     fun startRecording() {
-        if (trackpoints.isEmpty()) VisibleTrack.reset()
         recording = true
         Settings.followLocation = true
         TrackingService.start()
@@ -89,10 +71,10 @@ object TrackRecorder {
     }
 
     fun locationChanged(location: Loc) {
-        addTrackpoint(location)?.let { VisibleTrack.addTrackpoint(it) }
+        addTrackpoint(location)
     }
 
-    private fun addTrackpoint(location: Loc): Trackpoint? {
+    private fun addTrackpoint(location: Loc) {
         val tp = Trackpoint(location)
         if (trackpoints.isEmpty()) {
             trackpoints.add(tp)
@@ -102,20 +84,20 @@ object TrackRecorder {
             coveredDistance = 0
             coveredAltitude = 0
             trackpointCount = 1
-            return tp
+            return
         }
         val previous = trackpoints.last()
         // check time interval
         val prevTimestamp = previous.timestamp
         val timestamp = tp.timestamp
         if (prevTimestamp != null && timestamp != null) {
-            if ((timestamp - prevTimestamp) / 1000.0 < Settings.trackpointInterval.interval) return null
+            if ((timestamp - prevTimestamp) / 1000.0 < Settings.trackpointInterval.interval) return
         }
         // check distance
         val horizontalDiff = lastCoordinate.distanceTo(tp.coordinate)
         val minDistance = if (Settings.distanceFilter == LocationDistance.GPS) location.horizontalAccuracy
         else Settings.distanceFilter.distance
-        if (location.horizontalAccuracy >= 0 && horizontalDiff < minDistance) return null
+        if (location.horizontalAccuracy >= 0 && horizontalDiff < minDistance) return
         lastCoordinate = location.coordinate
         trackpoints.add(tp)
         coveredDistance += horizontalDiff.toInt()
@@ -129,7 +111,6 @@ object TrackRecorder {
             }
         }
         trackpointCount = trackpoints.size
-        return tp
     }
 
     /** Stops recording and saves the recorded points as a new track. */

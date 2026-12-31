@@ -15,6 +15,7 @@ import de.elbe5.pureosmmaps.map.MapDefaults
 import de.elbe5.pureosmmaps.map.MapSources
 import de.elbe5.pureosmmaps.map.MapStatus
 import de.elbe5.pureosmmaps.search.SearchStatus
+import de.elbe5.pureosmmaps.track.Route
 import de.elbe5.pureosmmaps.track.TrackList
 import kotlinx.coroutines.MainScope
 
@@ -48,6 +49,7 @@ class PureOSMMapsApp : Application() {
         Settings.load()
         MapStatus.load()
         TrackList.load()
+        Route.load()
         SearchStatus.load()
         BasePaths.deleteTemporaryFiles()
     }

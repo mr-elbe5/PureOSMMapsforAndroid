@@ -147,19 +147,25 @@ fun SettingsScreen() {
     }
 }
 
-/** The help screen: what the icons and menus do. */
+/**
+ * The help screen: the difference between tracks and routes, and each screen
+ * area with its icons in the order they appear.
+ */
 @Composable
 fun HelpScreen() {
     SubScreen(stringResource(R.string.help_help)) {
         HelpHeader(R.string.help_general)
-        Text(stringResource(R.string.help_generalText), modifier = Modifier.padding(10.dp))
+        HelpText(R.string.help_generalText)
+        HelpHeader(R.string.help_tracksAndRoutes)
+        HelpText(R.string.help_tracksAndRoutesText)
         HelpHeader(R.string.help_topMenu)
-        HelpLine(AppIcons.tracks, R.string.help_tracksText)
         HelpLine(AppIcons.search, R.string.help_searchIcon)
+        HelpLine(AppIcons.tracks, R.string.help_trackListIcon)
         HelpLine(AppIcons.map, R.string.help_mapIcon)
         HelpLine(AppIcons.settings, R.string.help_settingsIcon)
         HelpLine(AppIcons.info, R.string.help_infoIcon)
         HelpHeader(R.string.help_mapTop)
+        HelpText(R.string.help_mapText)
         HelpLine(AppIcons.center, R.string.help_centerIcon)
         HelpLine(AppIcons.centerInfo, R.string.help_centerInfoIcon)
         HelpHeader(R.string.help_rightMenu)
@@ -168,19 +174,41 @@ fun HelpScreen() {
         HelpLine(AppIcons.refresh, R.string.help_refreshMap)
         HelpLine(AppIcons.centerInfo, R.string.help_centerMarker)
         HelpHeader(R.string.help_statusView)
+        HelpText(R.string.help_statusViewText)
         HelpLine(AppIcons.compass, R.string.help_compassIcon)
         HelpLine(AppIcons.altitude, R.string.help_altitude)
-        HelpLine(AppIcons.recording, R.string.help_openRecording)
+        HelpLine(AppIcons.route, R.string.help_openRoute)
         HelpLine(AppIcons.notRecording, R.string.help_openNotRecording)
+        HelpLine(AppIcons.recording, R.string.help_openRecording)
+        HelpHeader(R.string.help_routeRow)
+        HelpText(R.string.help_routeRowText)
+        HelpLine(AppIcons.distance, R.string.help_routeDistance)
+        HelpLine(AppIcons.upHill, R.string.help_routeUpHill)
+        HelpLine(AppIcons.downHill, R.string.help_routeDownHill)
+        HelpLine(AppIcons.showRoute, R.string.help_showRouteIcon)
+        HelpLine(AppIcons.hideRoute, R.string.help_hideRouteIcon)
+        HelpLine(AppIcons.delete, R.string.help_unloadRouteIcon)
+        HelpLine(AppIcons.import, R.string.help_importRouteIcon)
         HelpHeader(R.string.help_trackRecording)
-        HelpLine(AppIcons.startTrack, R.string.help_startTrackIcon)
-        HelpLine(AppIcons.stopTrack, R.string.help_stopTrackIcon)
+        HelpText(R.string.help_trackRecordingText)
+        HelpHeader(R.string.help_trackList)
+        HelpText(R.string.help_trackListText)
+        HelpLine(AppIcons.import, R.string.help_importTrackIcon)
+        HelpLine(AppIcons.map, R.string.help_useAsRouteIcon)
+        HelpLine(AppIcons.edit, R.string.help_editTrackIcon)
+        HelpLine(AppIcons.export, R.string.help_exportTrackIcon)
+        HelpLine(AppIcons.delete, R.string.help_deleteTrackIcon)
     }
 }
 
 @Composable
 private fun HelpHeader(text: Int) {
     Header(stringResource(text), modifier = Modifier.padding(start = 10.dp))
+}
+
+@Composable
+private fun HelpText(text: Int) {
+    Text(stringResource(text), modifier = Modifier.padding(10.dp))
 }
 
 @Composable
