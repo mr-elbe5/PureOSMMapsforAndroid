@@ -1,0 +1,5 @@
+Diese App zeigt OpenStreetMap-basierte Karten aus wählbaren Quellen (OSM, Elbe5 u. a.), auf Wunsch mit Overlays wie Wegmarkierungen. Du kannst eigene Touren aufzeichnen, Touren als GPX-Dateien importieren und exportieren und einer geplanten Route folgen.
+
+Kartenquellen können aus voreingestellten Quellen gewählt oder manuell (z. B. für eine eigene Quelle) eingegeben werden.
+
+Kartenkacheln können für den sichtbaren Kartenausschnitt vorgeladen werden, um die Karte später offline zu nutzen.

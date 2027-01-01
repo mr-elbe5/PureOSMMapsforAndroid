@@ -1,1 +1,5 @@
-Longer description
+This app shows OpenStreetMap-based maps from selectable sources (OSM, Elbe5 and others), optionally with overlays such as trail markings. You can record your own tracks, import and export tracks as GPX files, and follow a planned route.
+
+Map sources can be chosen from the preset sources or entered manually (e.g. for your own source).
+
+Map tiles can be preloaded for the visible map area to use the map offline later.
